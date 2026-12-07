@@ -4,142 +4,198 @@
    替换方式：把下面 window.LEARNING_LESSONS 数组换成你要学的
    真实内容即可，页面逻辑（index.html）不用改。
    字段说明见 README.md。
+   ------------------------------------------------------------
+   当前内容：小学一年级（试做）——语文、数学、英语各一课。
+   题型覆盖：单选(choice)、多选(multi)、填空(fill)、简答(short)。
    ============================================================ */
 window.LEARNING_LESSONS = [
   {
-    id: "js-basic",
-    title: "示例课 A：JavaScript 基础",
-    summary: "这是一套示例题，用来演示四种题型（单选、多选、填空、简答）以及本地即时判分。之后可整段替换成你要学的真实内容。",
+    id: "cn-g1",
+    title: "语文 · 一年级（试做）",
+    summary: "一年级语文小测：拼音声母、声调，汉字反义词，量词用法，以及组词造句。先看下面的学习内容，再做题。",
     knowledge: [
       {
-        heading: "1. 变量声明",
+        heading: "1. 声母与声调",
         points: [
-          "var：函数作用域，可重复声明，存在变量提升。",
-          "let：块级作用域，可重新赋值，不可重复声明。",
-          "const：块级作用域，声明时必须赋值，之后不可重新赋值（但对象内部属性仍可改）。",
-          "现代代码优先用 const，需要重新赋值时用 let，尽量不用 var。"
+          "汉语拼音有声母和韵母：例如 b、p、m、f 是声母，a、o、e、i、u、ü 是韵母。",
+          "一个音节由声母和韵母拼成，例如 b + à = bà（爸）。",
+          "普通话有四声：一声（mā 妈）、二声（má 麻）、三声（mǎ 马）、四声（mà 骂）。"
         ]
       },
       {
-        heading: "2. 类型与 typeof",
+        heading: "2. 反义词与量词",
         points: [
-          "原始类型（primitive）：string、number、boolean、null、undefined、symbol、bigint。",
-          "引用类型：object（含数组、函数）。",
-          "typeof [] 的结果是 \"object\"，判断数组要用 Array.isArray()。",
-          "typeof null 的结果是 \"object\"，这是历史遗留问题。"
-        ]
-      },
-      {
-        heading: "3. 相等比较与类型转换",
-        points: [
-          "== 会先做类型转换再比较；=== 严格比较，类型不同直接为 false。",
-          "+ 号只要有一边是字符串，就做字符串拼接：1 + '1' 得到 '11'。",
-          "-、*、/ 会先把两边转成数字：'3' - 1 得到 2。"
+          "常见反义词：大—小、多—少、上—下、来—去、高—矮。",
+          "量词要和名词搭配：一头牛、一只鸟、一朵花、一本书、一条鱼。"
         ]
       }
     ],
     questions: [
       {
-        id: "q1",
+        id: "c1",
         type: "choice",
-        prompt: "在 JavaScript 中，typeof [] 的结果是什么？",
-        options: ["\"array\"", "\"object\"", "\"list\"", "\"undefined\""],
-        answer: 1,
-        explanation: "数组本质是对象，所以 typeof 返回 \"object\"。要区分数组和普通对象，用 Array.isArray([])（返回 true）。"
+        prompt: "「大」的反义词是哪一个字？",
+        options: ["小", "多", "高", "长"],
+        answer: 0,
+        explanation: "「大」的反义词是「小」。「多」的反义词是「少」，「高」的反义词是「矮」或「低」。"
       },
       {
-        id: "q2",
+        id: "c2",
         type: "choice",
-        prompt: "下列哪个关键字用于声明“不可重新赋值”的变量？",
-        options: ["var", "let", "const", "static"],
-        answer: 2,
-        explanation: "const 声明的绑定不能重新赋值（必须在声明时初始化）。注意：const 对象的内容仍然可以修改，例如 const a = {}; a.x = 1 是合法的。"
+        prompt: "「妈」的读音是下面哪一个？",
+        options: ["mā", "má", "mǎ", "mà"],
+        answer: 0,
+        explanation: "「妈」读第一声 mā；má 是「麻」，mǎ 是「马」，mà 是「骂」。"
       },
       {
-        id: "q3",
+        id: "c3",
         type: "multi",
-        prompt: "下列哪些属于 JavaScript 的原始类型（primitive type）？（多选）",
-        options: ["string", "number", "boolean", "object", "symbol"],
-        answer: [0, 1, 2, 4],
-        explanation: "原始类型有 string、number、boolean、null、undefined、symbol、bigint。object 是引用类型，所以不选。"
+        prompt: "下面哪些是声母？（多选）",
+        options: ["b", "a", "m", "p", "o"],
+        answer: [0, 2, 3],
+        explanation: "b、m、p 是声母；a 和 o 是韵母，不是声母。"
       },
       {
-        id: "q4",
+        id: "c4",
         type: "fill",
-        prompt: "补全表达式的结果：1 + '1' 的结果是 ______ 。（直接填结果值，不要加引号）",
-        answer: "11",
-        accept: ["11", "'11'", "\"11\""],
-        explanation: "+ 号遇到字符串会做字符串拼接，数字 1 被转成字符串 \"1\"，所以结果是字符串 \"11\"。"
+        prompt: "填上合适的量词：一（　）牛。（只填一个字）",
+        answer: "头",
+        accept: ["头", "一头"],
+        explanation: "牛常用量词「头」：一头牛。鸟用「只」（一只鸟），花用「朵」（一朵花）。"
       },
       {
-        id: "q5",
+        id: "c5",
         type: "short",
-        prompt: "用自己的话说明 == 与 === 的区别，并举一个例子。（开放题，由助手批改）",
-        rubric: "应提到：== 做类型转换后比较；=== 不做转换，类型不同即为 false；最好能举例子，如 1 == '1' 为 true，而 1 === '1' 为 false。",
-        explanation: "== 是“松散相等”，会按规则把两边转成同一类型再比较，所以 1 == '1'、0 == false 都为 true。=== 是“严格相等”，不做类型转换，类型不同直接为 false（1 === '1' 为 false）。实际开发建议一律用 ===。"
+        prompt: "用「天」这个字组一个词，再用这个词写一句话。（开放题，由助手批改）",
+        rubric: "应能做到：用「天」组成一个词（如天空、今天、白天、天气）；并用该词写出一个通顺、意思完整的句子，标点正确。",
+        explanation: "参考：组词「天空」；句子「天空又高又蓝。」也可以组「今天」，写成「今天我很开心。」注意句子要写完整，句末加标点。"
       }
     ]
   },
   {
-    id: "cn-geo",
-    title: "示例课 B：中国地理常识",
-    summary: "第二套示例题，演示多节课的切换与状态保存。题目内容同样是占位示例。",
+    id: "math-g1",
+    title: "数学 · 一年级（试做）",
+    summary: "一年级数学小测：20 以内的加减法、比大小、单双数和图形认识。先看学习内容，再做题。",
     knowledge: [
       {
-        heading: "1. 省级行政区",
+        heading: "1. 20 以内的加减法",
         points: [
-          "中国面积最大的省级行政区是新疆维吾尔自治区（约 166 万平方公里）。",
-          "中国有 4 个直辖市：北京、上海、天津、重庆。",
-          "长江在上海市附近（崇明岛一带）注入东海。"
+          "加法就是把两部分合起来，例如 8 + 7：先凑成 10（8 + 2 = 10），再加剩下的 5，得 15。",
+          "减法就是从总数里去掉一部分，例如 15 - 6：可以先减 5 得 10，再减 1 得 9。"
         ]
       },
       {
-        heading: "2. 地形与分界线",
+        heading: "2. 数的大小与单双数",
         points: [
-          "珠穆朗玛峰位于中国与尼泊尔边界线上。",
-          "秦岭—淮河一线是中国重要的地理分界线：以北为暖温带、半湿润区，以南为亚热带、湿润区；也是水田与旱地、一月 0℃ 等温线的大致界线。"
+          "比较大小用 >、<、=。数轴上越往右的数越大，所以比 9 大 1 的数是 10。",
+          "单数（奇数）：1、3、5、7、9……；双数（偶数）：2、4、6、8、10……。",
+          "常见图形：长方形、正方形、三角形、圆。"
         ]
       }
     ],
     questions: [
       {
-        id: "g1",
+        id: "m1",
         type: "choice",
-        prompt: "中国面积最大的省级行政区是？",
-        options: ["新疆维吾尔自治区", "西藏自治区", "内蒙古自治区", "青海省"],
-        answer: 0,
-        explanation: "新疆维吾尔自治区面积约 166 万平方公里，是中国面积最大的省级行政区；西藏约 120 万平方公里，排第二。"
+        prompt: "8 + 7 = ？",
+        options: ["13", "14", "15", "16"],
+        answer: 2,
+        explanation: "把 7 分成 2 和 5，8 + 2 = 10，10 + 5 = 15。所以 8 + 7 = 15。"
       },
       {
-        id: "g2",
+        id: "m2",
         type: "choice",
-        prompt: "长江注入东海，它流经的最后一个省级行政区是？",
-        options: ["上海市", "江苏省", "安徽省", "浙江省"],
-        answer: 0,
-        explanation: "长江自西向东流经 11 个省级行政区，最后经上海市（崇明岛附近）注入东海。"
+        prompt: "比 9 大 1 的数是几？",
+        options: ["8", "9", "10", "11"],
+        answer: 2,
+        explanation: "比 9 多 1 就是 9 + 1 = 10。"
       },
       {
-        id: "g3",
+        id: "m3",
         type: "multi",
-        prompt: "下列哪些是中国的直辖市？（多选）",
-        options: ["北京", "上海", "广州", "天津", "重庆"],
-        answer: [0, 1, 3, 4],
-        explanation: "中国有 4 个直辖市：北京、上海、天津、重庆。广州是广东省省会，不是直辖市。"
+        prompt: "下面哪些是单数（奇数）？（多选）",
+        options: ["1", "3", "4", "5"],
+        answer: [0, 1, 3],
+        explanation: "1、3、5 是单数；4 是双数（偶数）。单数就是不能两两配对的数。"
       },
       {
-        id: "g4",
+        id: "m4",
         type: "fill",
-        prompt: "珠穆朗玛峰位于中国与 ______ 的边界线上。",
-        answer: "尼泊尔",
-        accept: ["尼泊尔", "Nepal"],
-        explanation: "珠穆朗玛峰（尼泊尔称萨加玛塔峰）位于中国与尼泊尔的边界线上。"
+        prompt: "算一算：15 - 6 = ______ 。（只填数字）",
+        answer: "9",
+        accept: ["9", "9个"],
+        explanation: "15 - 5 = 10，再减 1 得 9；所以 15 - 6 = 9。"
       },
       {
-        id: "g5",
+        id: "m5",
         type: "short",
-        prompt: "简述秦岭—淮河一线在中国地理上的主要意义。（开放题，由助手批改）",
-        rubric: "应提到：南北气候分界（暖温带/亚热带、半湿润/湿润）、一月 0℃ 等温线、800 毫米年等降水量线、水田与旱地分界等其中至少两项。",
-        explanation: "秦岭—淮河一线是我国重要的南北分界线：气候上大致是一月 0℃ 等温线与 800 毫米年等降水量线，北侧为暖温带半湿润区、南侧为亚热带湿润区；农业上是旱地与水田的分界；也对应植被类型、河流水文特征等的明显差异。"
+        prompt: "小明有 5 个苹果，妈妈又给了他 3 个。现在小明一共有几个苹果？说说你是怎么算的。（开放题，由助手批改）",
+        rubric: "应能：列式 5 + 3 = 8；答出一共 8 个苹果；能简单说明「把两部分合起来用加法」的思路。",
+        explanation: "「又给了一些」就是把两部分合起来，用加法：5 + 3 = 8。所以现在一共有 8 个苹果。"
+      }
+    ]
+  },
+  {
+    id: "en-g1",
+    title: "英语 · 一年级（试做）",
+    summary: "一年级英语小测：字母表、颜色单词、数字单词和简单问候。先看学习内容，再做题。",
+    knowledge: [
+      {
+        heading: "1. 字母表 Alphabet",
+        points: [
+          "英语有 26 个字母，按顺序是 A B C D … Z。",
+          "字母 A 后面紧挨着的是 B，再后面是 C。",
+          "每个字母都有大写（A）和小写（a）两种写法。"
+        ]
+      },
+      {
+        heading: "2. 颜色、数字与问候",
+        points: [
+          "常见颜色：red（红）、blue（蓝）、green（绿）、yellow（黄）。",
+          "数字单词：one 1、two 2、three 3、four 4、five 5。",
+          "问候语：Good morning!（早上好）Good afternoon!（下午好）Hello!（你好）"
+        ]
+      }
+    ],
+    questions: [
+      {
+        id: "e1",
+        type: "choice",
+        prompt: "字母 A 后面紧挨着的字母是哪一个？",
+        options: ["B", "C", "D", "Z"],
+        answer: 0,
+        explanation: "字母表按顺序是 A、B、C、D……，所以 A 后面紧挨着的是 B。"
+      },
+      {
+        id: "e2",
+        type: "choice",
+        prompt: "「红色」用英语怎么说？",
+        options: ["red", "blue", "green", "yellow"],
+        answer: 0,
+        explanation: "红色是 red；blue 是蓝色，green 是绿色，yellow 是黄色。"
+      },
+      {
+        id: "e3",
+        type: "multi",
+        prompt: "下面哪些是英语的颜色单词？（多选）",
+        options: ["red", "blue", "apple", "green"],
+        answer: [0, 1, 3],
+        explanation: "red（红）、blue（蓝）、green（绿）都是颜色；apple 是「苹果」，不是颜色。"
+      },
+      {
+        id: "e4",
+        type: "fill",
+        prompt: "数字 3 的英语单词是 ______ 。（用英语写）",
+        answer: "three",
+        accept: ["three", "3"],
+        explanation: "3 的英语单词是 three；1 是 one，2 是 two，4 是 four，5 是 five。"
+      },
+      {
+        id: "e5",
+        type: "short",
+        prompt: "用英语写一句问候语（例如早上好），并写出它的中文意思。（开放题，由助手批改）",
+        rubric: "应能：写出一个正确的英语问候语（如 Good morning! / Good afternoon! / Hello! / How are you?）；并给出与之一致的中文意思。",
+        explanation: "参考：Good morning! 早上好！或者 Hello! 你好！注意句首字母大写，句末加感叹号。"
       }
     ]
   }
