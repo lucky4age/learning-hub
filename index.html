@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>学习小站 · 固定题库练习与本地判分</title>
+<meta name="description" content="学习预先备好的固定知识、做题并提交答卷；固定题目在页面本地即时判分并给出解析。" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232f6bff'/%3E%3Ctext x='32' y='45' font-size='36' text-anchor='middle' fill='white' font-family='sans-serif'%3E%E5%AD%A8%3C/text%3E%3C/svg%3E" />
+<style>
+:root{
+  --bg:#f4f5f7; --card:#fff; --ink:#1b2028; --muted:#666f7d; --line:#e3e7ee;
+  --brand:#2f6bff; --brand-soft:#e8eeff; --onbrand:#fff;
+  --ok:#0f8a4f; --ok-bg:#e7f6ee; --bad:#c02626; --bad-bg:#fcecec;
+  --warn:#946200; --warn-bg:#fcf2da; --radius:14px;
+  --shadow:0 1px 2px rgba(16,24,40,.06), 0 10px 26px -18px rgba(16,24,40,.35);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#11141a; --card:#191e26; --ink:#e8ecf3; --muted:#98a3b2; --line:#2a313c;
+    --brand:#6c97ff; --brand-soft:#1b2540; --onbrand:#0d1220;
+    --ok:#57d29a; --ok-bg:#12301f; --bad:#ff8f8f; --bad-bg:#3a1c1c;
+    --warn:#eec468; --warn-bg:#382c10;
+    --shadow:0 1px 2px rgba(0,0,0,.5), 0 10px 26px -18px rgba(0,0,0,.8);
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+}
+a{color:var(--brand)}
+.wrap{max-width:1060px;margin:0 auto;padding:0 16px}
+/* header */
+.site-head{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--card) 88%,transparent);
+  backdrop-filter:saturate(180%) blur(10px);border-bottom:1px solid var(--line)}
+.head-inner{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.logo{width:38px;height:38px;flex:0 0 38px;border-radius:11px;background:var(--brand);color:var(--onbrand);
+  display:grid;place-items:center;font-weight:700;font-size:19px}
+.brand h1{margin:0;font-size:18px;line-height:1.25;letter-spacing:.2px}
+.brand p{margin:0;font-size:12.5px;color:var(--muted)}
+.learner{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.learner input{width:130px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;
+  background:var(--bg);color:var(--ink);font:inherit;font-size:13.5px}
+/* layout */
+.grid{display:grid;grid-template-columns:250px minmax(0,1fr);gap:18px;padding-top:18px;padding-bottom:72px}
+@media (max-width:860px){ .grid{grid-template-columns:1fr;gap:14px} }
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+/* lesson nav */
+.nav{padding:10px}
+.nav-title{font-size:12px;color:var(--muted);letter-spacing:.14em;text-transform:uppercase;padding:6px 10px 8px}
+.nav-list{display:flex;flex-direction:column;gap:6px}
+@media (max-width:860px){ .nav-list{flex-direction:row;overflow-x:auto;padding-bottom:4px}
+  .nav-item{flex:0 0 auto;white-space:nowrap} .nav-title{display:none} }
+.nav-item{text-align:left;width:100%;border:1px solid transparent;background:transparent;color:var(--ink);
+  border-radius:11px;padding:9px 11px;cursor:pointer;font:inherit;font-size:14px;line-height:1.4}
+.nav-item:hover{background:var(--brand-soft)}
+.nav-item[aria-current="true"]{background:var(--brand-soft);border-color:color-mix(in srgb,var(--brand) 45%,transparent)}
+.nav-item .nm{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.nav-item .st{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
+/* panels */
+.stack{display:flex;flex-direction:column;gap:14px;min-width:0}
+.lesson-head{padding:16px 18px}
+.row{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.lesson-head h2{margin:0;font-size:20px;line-height:1.35}
+.tag{font-size:12px;color:var(--brand);background:var(--brand-soft);border-radius:999px;padding:3px 10px}
+.summary{margin:8px 0 0;color:var(--muted);font-size:14px}
+details.knowledge{padding:0;overflow:hidden}
+details.knowledge>summary{cursor:pointer;padding:14px 18px;font-weight:600;font-size:15px;list-style:none;
+  display:flex;align-items:center;gap:8px}
+details.knowledge>summary::-webkit-details-marker{display:none}
+details.knowledge>summary::before{content:"▸";color:var(--brand);transition:transform .15s}
+details.knowledge[open]>summary::before{transform:rotate(90deg)}
+.kbody{padding:0 18px 16px;border-top:1px solid var(--line)}
+.ksec{margin-top:14px}
+.ksec h4{margin:0 0 6px;font-size:14.5px;color:var(--brand)}
+.ksec ul{margin:0;padding-left:20px}
+.ksec li{margin:4px 0;font-size:14.5px;color:var(--ink)}
+/* questions */
+.qcard{padding:16px 18px}
+.qhead{display:flex;gap:10px;align-items:flex-start}
+.qno{flex:0 0 auto;font-weight:700;color:var(--brand);font-size:14px;padding-top:1px}
+.qprompt{margin:0;font-size:15.5px;font-weight:600;flex:1}
+.qtip{font-size:12px;color:var(--muted);margin:2px 0 0}
+.opts{margin:12px 0 0;display:flex;flex-direction:column;gap:8px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border:1px solid var(--line);
+  border-radius:11px;cursor:pointer;font-size:14.5px;background:var(--bg)}
+.opt:hover{border-color:color-mix(in srgb,var(--brand) 50%,transparent)}
+.opt input{margin:3px 0 0;flex:0 0 auto;accent-color:var(--brand)}
+.opt.sel{border-color:color-mix(in srgb,var(--brand) 60%,transparent);background:var(--brand-soft)}
+.opt.ok{border-color:var(--ok);background:var(--ok-bg)}
+.opt.bad{border-color:var(--bad);background:var(--bad-bg)}
+.opt .ltr{flex:0 0 auto;font-weight:700;color:var(--muted);min-width:14px}
+.fillbox{margin-top:12px}
+.fillbox input{width:100%;max-width:420px;padding:11px 13px;border:1px solid var(--line);border-radius:11px;
+  background:var(--bg);color:var(--ink);font:inherit}
+.fillbox textarea{width:100%;min-height:120px;padding:11px 13px;border:1px solid var(--line);border-radius:11px;
+  background:var(--bg);color:var(--ink);font:inherit;resize:vertical}
+.fb{margin-top:12px;border-radius:11px;padding:11px 13px;font-size:14px;border:1px solid var(--line);background:var(--bg)}
+.fb.ok{background:var(--ok-bg);border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
+.fb.bad{background:var(--bad-bg);border-color:color-mix(in srgb,var(--bad) 45%,transparent)}
+.fb.warn{background:var(--warn-bg);border-color:color-mix(in srgb,var(--warn) 45%,transparent)}
+.fb .verdict{font-weight:700;display:block;margin-bottom:4px}
+.fb .exp{color:var(--ink);opacity:.92}
+.fb .ref{display:block;margin-bottom:4px}
+/* actions */
+.actions{padding:16px 18px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:11px;
+  padding:11px 16px;font:inherit;font-size:14.5px;cursor:pointer}
+.btn:hover{border-color:color-mix(in srgb,var(--brand) 45%,transparent)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:var(--onbrand);font-weight:600}
+.btn.ghost{background:transparent;color:var(--muted)}
+.btn[disabled]{opacity:.55;cursor:default}
+.status{flex-basis:100%;font-size:13.5px;color:var(--muted);min-height:1.2em}
+.status.ok{color:var(--ok)} .status.bad{color:var(--bad)} .status.busy{color:var(--muted)}
+.hint{flex-basis:100%;font-size:13px;color:var(--warn)}
+.scorebar{flex-basis:100%;display:flex;gap:14px;align-items:baseline;flex-wrap:wrap;
+  border-top:1px dashed var(--line);padding-top:12px;margin-top:2px}
+.score-num{font-size:26px;font-weight:700;letter-spacing:.5px}
+.score-num.ok{color:var(--ok)} .score-num.bad{color:var(--bad)}
+.score-sub{font-size:13.5px;color:var(--muted)}
+.pill{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--brand-soft);color:var(--brand)}
+.pill.warn{background:var(--warn-bg);color:var(--warn)}
+/* footer */
+.site-foot{border-top:1px solid var(--line);color:var(--muted);font-size:12.5px;padding:18px 0 26px}
+.site-foot .wrap p{margin:5px 0}
+.banner{margin-top:18px;padding:12px 16px;border-radius:var(--radius);background:var(--warn-bg);
+  border:1px solid color-mix(in srgb,var(--warn) 40%,transparent);color:var(--warn);font-size:13.5px}
+@media (max-width:860px){ .actions{padding:14px} .qcard,.lesson-head{padding:14px} }
+</style>
+</head>
+<body>
+<header class="site-head">
+  <div class="wrap head-inner">
+    <div class="brand">
+      <div class="logo">学</div>
+      <div>
+        <h1>学习小站</h1>
+        <p>固定知识 · 题库练习 · 本地即时判分与解析</p>
+      </div>
+    </div>
+    <label class="learner">学习者
+      <input id="learner" type="text" maxlength="40" autocomplete="nickname" placeholder="你的名字" />
+    </label>
+  </div>
+</header>
+
+<main class="wrap grid">
+  <nav class="card nav" aria-label="课程列表">
+    <div class="nav-title">课程</div>
+    <div class="nav-list" id="navList"></div>
+  </nav>
+  <section class="stack" id="panel"></section>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <p>固定题目由本页在你点击“立即判分”时<strong>本地即时判分</strong>，并显示解析；简答题标记为“待批改”。</p>
+    <p>点击“提交答卷给助手”后，答卷会写入后端数据库（Supabase），由助手稍后批改简答题并给出更详细的解答。</p>
+    <p>本页为静态页面，不设置 Cookie；答案草稿保存在你本机浏览器中。内容版本 <span id="ver"></span>。</p>
+  </div>
+</footer>
+
+<script src="lessons.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  /* ===== 后端配置（Supabase 项目，anon 公开密钥仅用于写入答卷） ===== */
+  var CONFIG = {
+    supabaseUrl: "https://amuuuichppuwqhzspxaw.supabase.co",
+    supabaseAnonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFtdXV1aWNocHB1d3FoenNweGF3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2NDk4NzgsImV4cCI6MjExMjIyNTg3OH0.LoObeSrZG3pX0mVSuooe9sZBbLPIGWe2niC6ktK7xic",
+    table: "submissions"
+  };
+  var VERSION = "2026-12-07 · v1";
+  var LS_KEY = "learning-hub-j.v1";
+
+  var LESSONS = (window.LEARNING_LESSONS && window.LEARNING_LESSONS.length) ? window.LEARNING_LESSONS : [];
+  var LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H"];
+
+  /* ===== 本地状态 ===== */
+  function blankState() { return { learner: "", answers: {}, results: {}, submitted: {}, lessonId: null }; }
+  function loadState() {
+    try {
+      var raw = localStorage.getItem(LS_KEY);
+      if (!raw) return blankState();
+      var s = JSON.parse(raw);
+      var base = blankState();
+      for (var k in base) if (Object.prototype.hasOwnProperty.call(base, k) && s && s[k] !== undefined) base[k] = s[k];
+      return base;
+    } catch (e) { return blankState(); }
+  }
+  function saveState() {
+    try {
+      var s = Object.assign({}, state);
+      // 只持久化必要字段，避免缓存过大
+      localStorage.setItem(LS_KEY, JSON.stringify({
+        learner: s.learner, answers: s.answers, results: s.results,
+        submitted: s.submitted, lessonId: s.lessonId
+      }));
+    } catch (e) { /* 隐私模式下忽略 */ }
+  }
+
+  var state = loadState();
+  if (!state.lessonId || !LESSONS.some(function (l) { return l.id === state.lessonId; })) {
+    state.lessonId = LESSONS.length ? LESSONS[0].id : null;
+  }
+  var openedAt = Date.now();
+
+  function currentLesson() {
+    return LESSONS.filter(function (l) { return l.id === state.lessonId; })[0] || LESSONS[0] || null;
+  }
+  function esc(v) {
+    return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
+      return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c];
+    });
+  }
+  function resultFor(lesson, qid) {
+    var r = state.results[lesson.id];
+    return (r && r.items && r.items[qid]) ? r.items[qid] : null;
+  }
+  function answersFor(lesson) { return state.answers[lesson.id] || {}; }
+
+  /* ===== 判分 ===== */
+  function normalizeFill(s) {
+    var v = String(s == null ? "" : s);
+    v = v.replace(/[\uFF01-\uFF5E]/g, function (ch) { return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0); });
+    v = v.replace(/\u3000/g, " ").trim();
+    v = v.replace(/^[“”"'‘’]+|[“”"'‘’]+$/g, "").trim();
+    v = v.replace(/\s+/g, " ");
+    return v.toLowerCase();
+  }
+  function sortIdx(a) { return a.slice().sort(function (x, y) { return x - y; }); }
+  function sameSet(a, b) {
+    var x = sortIdx(a), y = sortIdx(b);
+    return x.length === y.length && x.every(function (v, i) { return v === y[i]; });
+  }
+  function gradeLesson(lesson, raw) {
+    var items = {}, score = 0, total = 0, needsReview = false;
+    lesson.questions.forEach(function (q) {
+      var r = { type: q.type };
+      if (q.type === "choice") {
+        total += 1;
+        var v = (typeof raw[q.id] === "number") ? raw[q.id] : null;
+        r.value = v;
+        r.correct = (v !== null && v === q.answer);
+        if (r.correct) score += 1;
+        r.correctIndex = q.answer;
+      } else if (q.type === "multi") {
+        total += 1;
+        var arr = Array.isArray(raw[q.id]) ? sortIdx(raw[q.id]) : [];
+        r.value = arr;
+        r.correct = arr.length > 0 && sameSet(arr, q.answer);
+        if (r.correct) score += 1;
+        r.correctIndexes = sortIdx(q.answer);
+        r.missed = sortIdx(q.answer).filter(function (i) { return arr.indexOf(i) < 0; });
+        r.extra = arr.filter(function (i) { return q.answer.indexOf(i) < 0; });
+      } else if (q.type === "fill") {
+        total += 1;
+        var text = raw[q.id] == null ? "" : String(raw[q.id]);
+        var norm = normalizeFill(text);
+        var accepted = [q.answer].concat(q.accept || []).map(normalizeFill);
+        r.value = text;
+        r.correct = norm.length > 0 && accepted.indexOf(norm) >= 0;
+        if (r.correct) score += 1;
+        r.answerText = q.answer;
+      } else {
+        var txt = raw[q.id] == null ? "" : String(raw[q.id]).trim();
+        r.value = txt;
+        r.needsReview = txt.length > 0;
+        if (txt.length > 0) needsReview = true;
+      }
+      items[q.id] = r;
+    });
+    return { items: items, score: score, total: total, needsReview: needsReview, gradedAt: new Date().toISOString() };
+  }
+
+  /* ===== 读取表单 ===== */
+  function readAnswers(lesson) {
+    var form = document.getElementById("quizForm");
+    var out = {};
+    if (!form) return out;
+    lesson.questions.forEach(function (q) {
+      var name = "q_" + q.id;
+      if (q.type === "choice") {
+        var sel = form.querySelector('input[name="' + name + '"]:checked');
+        out[q.id] = sel ? Number(sel.value) : null;
+      } else if (q.type === "multi") {
+        var picked = [];
+        form.querySelectorAll('input[name="' + name + '"]:checked').forEach(function (el) { picked.push(Number(el.value)); });
+        out[q.id] = picked;
+      } else {
+        var el = form.querySelector('[name="' + name + '"]');
+        out[q.id] = el ? el.value : "";
+      }
+    });
+    return out;
+  }
+
+  /* ===== 渲染 ===== */
+  function statusTextFor(lesson) {
+    var sub = state.submitted[lesson.id];
+    if (!sub) return { cls: "st", text: "未提交" };
+    if (sub.status === "ok") return { cls: "st", text: "已提交 ✓" };
+    if (sub.status === "sending") return { cls: "st", text: "提交中…" };
+    return { cls: "st", text: "提交失败，可重试" };
+    }
+  function renderNav() {
+    var nav = document.getElementById("navList");
+    nav.innerHTML = LESSONS.map(function (l) {
+      var st = statusTextFor(l);
+      var res = state.results[l.id];
+      var label = st.text;
+      if (res) label += " · " + res.score + "/" + res.total;
+      return '<button class="nav-item" data-lesson="' + esc(l.id) + '" aria-current="' +
+        (l.id === state.lessonId ? "true" : "false") + '">' +
+        '<span class="nm">' + esc(l.title) + '</span>' +
+        '<span class="st">' + esc(label) + '</span></button>';
+    }).join("");
+    return nav;
+  }
+
+  function renderQuestion(lesson, q, idx) {
+    var saved = answersFor(lesson);
+    var res = resultFor(lesson, q.id);
+    var name = "q_" + q.id;
+    var body = "";
+
+    if (q.type === "choice" || q.type === "multi") {
+      var multi = q.type === "multi";
+      var selArr = multi ? (Array.isArray(saved[q.id]) ? saved[q.id] : []) : [saved[q.id]];
+      body = '<div class="opts">' + q.options.map(function (opt, i) {
+        var checked = multi ? (selArr.indexOf(i) >= 0) : (typeof saved[q.id] === "number" && saved[q.id] === i);
+        var cls = "opt" + (checked ? " sel" : "");
+        if (res) {
+          if (multi) {
+            if (res.correctIndexes.indexOf(i) >= 0) cls += " ok";
+            else if (res.value.indexOf(i) >= 0) cls += " bad";
+          } else {
+            if (i === res.correctIndex) cls += " ok";
+            else if (typeof res.value === "number" && res.value === i) cls += " bad";
+          }
+        }
+        return '<label class="' + cls + '"><input type="' + (multi ? "checkbox" : "radio") +
+          '" name="' + esc(name) + '" value="' + i + '"' + (checked ? " checked" : "") +
+          ' /><span class="ltr">' + LETTERS[i] + '</span><span>' + esc(opt) + '</span></label>';
+      }).join("") + "</div>";
+    } else if (q.type === "fill") {
+      body = '<div class="fillbox"><input type="text" name="' + esc(name) + '" value="' +
+        esc(saved[q.id] == null ? "" : saved[q.id]) + '" autocomplete="off" placeholder="在此填写答案" /></div>';
+    } else {
+      body = '<div class="fillbox"><textarea name="' + esc(name) + '" placeholder="写下你的回答（会提交给助手批改）">' +
+        esc(saved[q.id] == null ? "" : saved[q.id]) + "</textarea></div>";
+    }
+
+    var typeTip = { choice: "单选题 · 本地判分", multi: "多选题 · 全对才得分", fill: "填空题 · 本地判分（忽略大小写与首尾引号）", short: "简答题 · 由助手批改" }[q.type] || "";
+
+    var fb = "";
+    if (res) {
+      if (q.type === "short") {
+        var hasAns = res.value && res.value.length > 0;
+        fb = '<div class="fb ' + (hasAns ? "warn" : "") + '"><span class="verdict">' +
+          (hasAns ? "⏳ 待批改（已提交给助手）" : "（本题未作答）") + "</span>" +
+          (q.rubric ? '<span class="ref"><strong>参考要点：</strong>' + esc(q.rubric) + "</span>" : "") +
+          '<span class="exp"><strong>参考解析：</strong>' + esc(q.explanation || "") + "</span></div>";
+      } else if (res.correct) {
+        fb = '<div class="fb ok"><span class="verdict">✓ 正确</span>' +
+          '<span class="exp"><strong>解析：</strong>' + esc(q.explanation || "") + "</span></div>";
+      } else {
+        var correctTxt = q.type === "choice" ? (LETTERS[res.correctIndex] + ". " + q.options[res.correctIndex])
+          : q.type === "multi" ? res.correctIndexes.map(function (i) { return LETTERS[i]; }).join("、")
+          : String(res.answerText);
+        fb = '<div class="fb bad"><span class="verdict">✗ 错误</span>' +
+          '<span class="ref"><strong>正确答案：</strong>' + esc(correctTxt) + "</span>" +
+          '<span class="exp"><strong>解析：</strong>' + esc(q.explanation || "") + "</span></div>";
+      }
+    }
+
+    return '<div class="card qcard" data-q="' + esc(q.id) + '">' +
+      '<div class="qhead"><div class="qno">' + (idx + 1) + '.</div>' +
+      '<div style="flex:1"><p class="qprompt">' + esc(q.prompt) + '</p>' +
+      '<p class="qtip">' + esc(typeTip) + "</p></div></div>" + body + fb + "</div>";
+  }
+
+  function renderPanel() {
+    var panel = document.getElementById("panel");
+    var lesson = currentLesson();
+    if (!lesson) {
+      panel.innerHTML = '<div class="card lesson-head"><h2>暂无题库</h2><p class="summary">请在 <code>lessons.js</code> 中填入课程与题目。</p></div>';
+      return;
+    }
+    var res = state.results[lesson.id];
+    var sub = state.submitted[lesson.id];
+
+    var knowledge = "";
+    if (Array.isArray(lesson.knowledge) && lesson.knowledge.length) {
+      knowledge = '<details class="card knowledge" open><summary>学习内容（先看这里，再做题）</summary><div class="kbody">' +
+        lesson.knowledge.map(function (k) {
+          return '<div class="ksec"><h4>' + esc(k.heading) + "</h4><ul>" +
+            (k.points || []).map(function (p) { return "<li>" + esc(p) + "</li>"; }).join("") + "</ul></div>";
+        }).join("") + "</div></details>";
+    }
+
+    var statusHtml = "";
+    if (sub && sub.status === "sending") statusHtml = '<span class="status busy">正在提交答卷…</span>';
+    else if (sub && sub.status === "ok") statusHtml = '<span class="status ok">✓ 答卷已保存：' +
+      esc(sub.at ? new Date(sub.at).toLocaleString("zh-CN", { hour12: false }) : "") +
+      '，助手会尽快批改简答题。</span>';
+    else if (sub && sub.status === "error") statusHtml = '<span class="status bad">✗ 提交失败：' +
+      esc(sub.message || "网络异常") + "　请检查网络后重试。</span>";
+
+    var scoreHtml = "";
+    if (res) {
+      var pct = res.total ? Math.round((res.score / res.total) * 100) : 0;
+      scoreHtml = '<div class="scorebar"><span class="score-num ' + (pct >= 60 ? "ok" : "bad") + '">' +
+        res.score + " / " + res.total + "</span>" +
+        '<span class="score-sub">客观题得分（' + pct + "%）" +
+        (res.needsReview ? '　<span class="pill warn">含简答题，待助手批改</span>' : "") +
+        "</span></div>";
+    }
+
+    panel.innerHTML =
+      '<div class="card lesson-head"><div class="row"><h2>' + esc(lesson.title) + "</h2>" +
+      '<span class="tag">' + lesson.questions.length + " 题</span></div>" +
+      (lesson.summary ? '<p class="summary">' + esc(lesson.summary) + "</p>" : "") + "</div>" +
+      knowledge +
+      '<form id="quizForm" autocomplete="off" novalidate>' +
+      lesson.questions.map(function (q, i) { return renderQuestion(lesson, q, i); }).join("") +
+      "</form>" +
+      '<div class="card actions">' +
+      '<button type="button" class="btn primary" id="btnGrade">立即判分（本地）</button>' +
+      '<button type="button" class="btn" id="btnSubmit">提交答卷给助手</button>' +
+      '<button type="button" class="btn ghost" id="btnReset">清空本课</button>' +
+      '<div class="hint" id="staleHint" style="display:none">答案已修改，请重新“立即判分”。</div>' +
+      statusHtml + scoreHtml +
+      "</div>";
+
+    wirePanel(lesson);
+  }
+
+  function wirePanel(lesson) {
+    var panel = document.getElementById("panel");
+    var form = document.getElementById("quizForm");
+
+    // 修改即保存（不重渲染，避免打断输入）
+    function onChange(e) {
+      var t = e.target;
+      if (!t || !t.name) return;
+      var qid = t.name.replace(/^q_/, "");
+      var q = lesson.questions.filter(function (x) { return x.id === qid; })[0];
+      if (!q) return;
+      var saved = answersFor(lesson);
+      if (q.type === "choice") {
+        saved[qid] = Number(t.value);
+      } else if (q.type === "multi") {
+        var picked = [];
+        form.querySelectorAll('input[name="' + t.name + '"]:checked').forEach(function (el) { picked.push(Number(el.value)); });
+        saved[qid] = picked;
+      } else {
+        saved[qid] = t.value;
+      }
+      state.answers[lesson.id] = saved;
+      saveState();
+      if (state.results[lesson.id]) {
+        var hint = document.getElementById("staleHint");
+        if (hint) hint.style.display = "block";
+      }
+      // 选项高亮
+      if (q.type === "choice" || q.type === "multi") {
+        form.querySelectorAll('input[name="' + t.name + '"]').forEach(function (inp) {
+          var lab = inp.closest("label.opt");
+          if (lab) lab.classList.toggle("sel", inp.checked);
+        });
+      }
+    }
+    form.addEventListener("change", onChange);
+    form.addEventListener("input", function (e) {
+      // 文本输入实时缓存
+      var t = e.target;
+      if (t && t.name && (t.tagName === "TEXTAREA" || t.type === "text")) onChange(e);
+    });
+
+    document.getElementById("btnGrade").addEventListener("click", function () {
+      var raw = readAnswers(lesson);
+      state.answers[lesson.id] = raw;
+      state.results[lesson.id] = gradeLesson(lesson, raw);
+      saveState();
+      render();
+    });
+
+    document.getElementById("btnSubmit").addEventListener("click", function () {
+      var raw = readAnswers(lesson);
+      state.answers[lesson.id] = raw;
+      var res = state.results[lesson.id];
+      if (!res) { res = gradeLesson(lesson, raw); state.results[lesson.id] = res; }
+      saveState();
+      render();
+      upload(lesson, raw, res);
+    });
+
+    document.getElementById("btnReset").addEventListener("click", function () {
+      if (!confirm("确定清空本课的作答与判分记录？（不影响已提交的答卷）")) return;
+      delete state.answers[lesson.id];
+      delete state.results[lesson.id];
+      delete state.submitted[lesson.id];
+      saveState();
+      render();
+    });
+  }
+
+  function render() { renderNav(); renderPanel(); }
+
+  /* ===== 提交到 Supabase ===== */
+  function buildPayload(lesson, raw, res) {
+    var answers = {};
+    lesson.questions.forEach(function (q) {
+      var r = res.items[q.id] || {};
+      var entry = { type: q.type, prompt: q.prompt };
+      if (q.type === "choice") {
+        entry.value = r.value;
+        entry.choice = r.value == null ? null : (LETTERS[r.value] + ". " + q.options[r.value]);
+        entry.correct_choice = LETTERS[q.answer] + ". " + q.options[q.answer];
+        entry.correct = !!r.correct;
+      } else if (q.type === "multi") {
+        entry.value = r.value || [];
+        entry.choice = (r.value || []).map(function (i) { return LETTERS[i] + ". " + q.options[i]; });
+        entry.correct_choice = r.correctIndexes.map(function (i) { return LETTERS[i] + ". " + q.options[i]; });
+        entry.correct = !!r.correct;
+      } else if (q.type === "fill") {
+        entry.value = r.value || "";
+        entry.correct_choice = r.answerText;
+        entry.correct = !!r.correct;
+      } else {
+        entry.value = r.value || "";
+        entry.needs_review = !!r.needsReview;
+        entry.rubric = q.rubric || "";
+      }
+      answers[q.id] = entry;
+    });
+    var learner = (state.learner || "").trim();
+    return {
+      lesson_id: lesson.id,
+      lesson_title: lesson.title,
+      learner: learner || null,
+      answers: answers,
+      auto_score: res.score,
+      auto_total: res.total,
+      needs_review: !!res.needsReview,
+      status: "new",
+      duration_seconds: Math.max(0, Math.round((Date.now() - openedAt) / 1000)),
+      client_meta: {
+        user_agent: navigator.userAgent,
+        language: navigator.language || null,
+        timezone: (function () { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) { return null; } })(),
+        page_url: location.href,
+        viewport: window.innerWidth + "x" + window.innerHeight,
+        auto_graded_at: res.gradedAt
+      }
+    };
+  }
+
+  function upload(lesson, raw, res) {
+    state.submitted[lesson.id] = { status: "sending", at: null, message: "" };
+    saveState();
+    render();
+
+    var url = CONFIG.supabaseUrl.replace(/\/+$/, "") + "/rest/v1/" + CONFIG.table;
+    fetch(url, {
+      method: "POST",
+      headers: {
+        "apikey": CONFIG.supabaseAnonKey,
+        "Authorization": "Bearer " + CONFIG.supabaseAnonKey,
+        "Content-Type": "application/json",
+        "Prefer": "return=minimal"
+      },
+      body: JSON.stringify(buildPayload(lesson, raw, res))
+    }).then(function (resp) {
+      if (!resp.ok) {
+        return resp.text().then(function (t) {
+          throw new Error("HTTP " + resp.status + (t ? " " + t.slice(0, 160) : ""));
+        });
+      }
+      state.submitted[lesson.id] = { status: "ok", at: new Date().toISOString(), message: "" };
+      saveState();
+      render();
+    }).catch(function (err) {
+      state.submitted[lesson.id] = { status: "error", at: null, message: String(err && err.message || err) };
+      saveState();
+      render();
+    });
+  }
+
+  /* ===== 初始化 ===== */
+  document.getElementById("learner").value = state.learner || "";
+    document.getElementById("learner").addEventListener("input", function (e) {
+    state.learner = e.target.value;
+    saveState();
+  });
+  document.getElementById("ver").textContent = VERSION;
+
+  renderNav().addEventListener("click", function (e) {
+    var btn = e.target.closest ? e.target.closest(".nav-item") : null;
+    if (!btn) return;
+    state.lessonId = btn.getAttribute("data-lesson");
+    saveState();
+    render();
+  });
+
+  renderPanel();
+})();
+</script>
+</body>
+</html>
