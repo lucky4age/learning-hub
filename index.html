@@ -128,6 +128,9 @@ details.knowledge[open]>summary::before{transform:rotate(90deg)}
 .banner{margin-top:18px;padding:12px 16px;border-radius:var(--radius);background:var(--warn-bg);
   border:1px solid color-mix(in srgb,var(--warn) 40%,transparent);color:var(--warn);font-size:13.5px}
 @media (max-width:860px){ .actions{padding:14px} .qcard,.lesson-head{padding:14px} }
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ink);color:var(--card);
+  padding:10px 16px;border-radius:11px;font-size:14px;z-index:60;box-shadow:var(--shadow);display:none;
+  max-width:88vw;text-align:center}
 </style>
 </head>
 <body>
@@ -158,7 +161,7 @@ details.knowledge[open]>summary::before{transform:rotate(90deg)}
   <div class="wrap">
     <p>固定题目由本页在你点击“立即判分”时<strong>本地即时判分</strong>，并显示解析；简答题标记为“待批改”。</p>
     <p>点击“提交答卷给助手”后，答卷会写入后端数据库（Supabase），由助手稍后批改简答题并给出更详细的解答。</p>
-    <p>本页为静态页面，不设置 Cookie；答案草稿保存在你本机浏览器中。内容版本 <span id="ver"></span>。</p>
+    <p>本页为静态页面，不设置 Cookie；“我的批改结果”与答案草稿只保存在你本机浏览器中，凭本条答卷自己的令牌取回，读不到别人的答卷。内容版本 <span id="ver"></span>。</p>
   </div>
 </footer>
 
@@ -171,16 +174,17 @@ details.knowledge[open]>summary::before{transform:rotate(90deg)}
   var CONFIG = {
     supabaseUrl: "https://amuuuichppuwqhzspxaw.supabase.co",
     supabaseAnonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFtdXV1aWNocHB1d3FoenNweGF3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2NDk4NzgsImV4cCI6MjExMjIyNTg3OH0.LoObeSrZG3pX0mVSuooe9sZBbLPIGWe2niC6ktK7xic",
-    table: "submissions"
+    table: "submissions",
+    readRpc: "get_my_submission"
   };
-  var VERSION = "2026-12-07 · v1";
+  var VERSION = "2026-12-08 · v2（批改结果可在页面回显）";
   var LS_KEY = "learning-hub-j.v1";
 
   var LESSONS = (window.LEARNING_LESSONS && window.LEARNING_LESSONS.length) ? window.LEARNING_LESSONS : [];
   var LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H"];
 
   /* ===== 本地状态 ===== */
-  function blankState() { return { learner: "", answers: {}, results: {}, submitted: {}, lessonId: null }; }
+  function blankState() { return { learner: "", answers: {}, results: {}, submitted: {}, records: {}, lessonId: null }; }
   function loadState() {
     try {
       var raw = localStorage.getItem(LS_KEY);
@@ -197,7 +201,7 @@ details.knowledge[open]>summary::before{transform:rotate(90deg)}
       // 只持久化必要字段，避免缓存过大
       localStorage.setItem(LS_KEY, JSON.stringify({
         learner: s.learner, answers: s.answers, results: s.results,
-        submitted: s.submitted, lessonId: s.lessonId
+        submitted: s.submitted, records: s.records, lessonId: s.lessonId
       }));
     } catch (e) { /* 隐私模式下忽略 */ }
   }
@@ -221,6 +225,14 @@ details.knowledge[open]>summary::before{transform:rotate(90deg)}
     return (r && r.items && r.items[qid]) ? r.items[qid] : null;
   }
   function answersFor(lesson) { return state.answers[lesson.id] || {}; }
+  function recordFor(lesson) { return (state.records && state.records[lesson.id]) ? state.records[lesson.id] : null; }
+  function recGraded(rec) { return !!(rec && (rec.status === "done" || (rec.feedback != null && String(rec.feedback).trim().length > 0))); }
+  function hex(n) {
+    var b = new Uint8Array(n);
+    if (window.crypto && crypto.getRandomValues) { crypto.getRandomValues(b); }
+    else { for (var i = 0; i < n; i += 1) { b[i] = Math.floor(Math.random() * 256); } }
+    return Array.prototype.map.call(b, function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+  }
 
   /* ===== 判分 ===== */
   function normalizeFill(s) {
@@ -300,12 +312,14 @@ details.knowledge[open]>summary::before{transform:rotate(90deg)}
 
   /* ===== 渲染 ===== */
   function statusTextFor(lesson) {
+    var rec = recordFor(lesson);
     var sub = state.submitted[lesson.id];
-    if (!sub) return { cls: "st", text: "未提交" };
-    if (sub.status === "ok") return { cls: "st", text: "已提交 ✓" };
-    if (sub.status === "sending") return { cls: "st", text: "提交中…" };
-    return { cls: "st", text: "提交失败，可重试" };
-    }
+    if (recGraded(rec)) return { cls: "st", text: "已批改 ✓" };
+    if (sub && sub.status === "sending") return { cls: "st", text: "提交中…" };
+    if (sub && sub.status === "error") return { cls: "st", text: "提交失败，可重试" };
+    if (rec || (sub && sub.status === "ok")) return { cls: "st", text: "已提交 · 待批改" };
+    return { cls: "st", text: "未提交" };
+  }
   function renderNav() {
     var nav = document.getElementById("navList");
     nav.innerHTML = LESSONS.map(function (l) {
@@ -360,8 +374,9 @@ details.knowledge[open]>summary::before{transform:rotate(90deg)}
     if (res) {
       if (q.type === "short") {
         var hasAns = res.value && res.value.length > 0;
-        fb = '<div class="fb ' + (hasAns ? "warn" : "") + '"><span class="verdict">' +
-          (hasAns ? "⏳ 待批改（已提交给助手）" : "（本题未作答）") + "</span>" +
+        var gradedNow = recGraded(recordFor(lesson));
+        fb = '<div class="fb ' + (gradedNow ? "ok" : (hasAns ? "warn" : "")) + '"><span class="verdict">' +
+          (gradedNow ? "✅ 已批改（批语见上方“我的批改结果”）" : (hasAns ? "⏳ 待批改（已提交给助手）" : "（本题未作答）")) + "</span>" +
           (q.rubric ? '<span class="ref"><strong>参考要点：</strong>' + esc(q.rubric) + "</span>" : "") +
           '<span class="exp"><strong>参考解析：</strong>' + esc(q.explanation || "") + "</span></div>";
       } else if (res.correct) {
@@ -424,6 +439,7 @@ details.knowledge[open]>summary::before{transform:rotate(90deg)}
       '<div class="card lesson-head"><div class="row"><h2>' + esc(lesson.title) + "</h2>" +
       '<span class="tag">' + lesson.questions.length + " 题</span></div>" +
       (lesson.summary ? '<p class="summary">' + esc(lesson.summary) + "</p>" : "") + "</div>" +
+      renderRecordCard(lesson) +
       knowledge +
       '<form id="quizForm" autocomplete="off" novalidate>' +
       lesson.questions.map(function (q, i) { return renderQuestion(lesson, q, i); }).join("") +
@@ -437,6 +453,27 @@ details.knowledge[open]>summary::before{transform:rotate(90deg)}
       "</div>";
 
     wirePanel(lesson);
+  }
+
+  function renderRecordCard(lesson) {
+    var rec = recordFor(lesson);
+    if (!rec) return "";
+    var graded = recGraded(rec);
+    var when = rec.at ? new Date(rec.at).toLocaleString("zh-CN", { hour12: false }) : "（时间未知）";
+    var synced = rec.syncedAt ? new Date(rec.syncedAt).toLocaleString("zh-CN", { hour12: false }) : "";
+    var scoreTxt = (rec.auto_total != null)
+      ? "　客观题：" + esc(String(rec.auto_score == null ? "?" : rec.auto_score)) + "/" + esc(String(rec.auto_total))
+      : "";
+    return '<div class="card lesson-head" id="myResult">' +
+      '<div class="row"><h2 style="font-size:17px">我的批改结果</h2>' +
+      '<span class="pill ' + (graded ? "" : "warn") + '">' + (graded ? "已批改" : "待批改") + "</span></div>" +
+      '<p class="summary">本次提交：' + esc(when) + '　状态：' + esc(rec.status || "new") + scoreTxt +
+      (synced ? '　（结果同步于 ' + esc(synced) + '）' : "") + "</p>" +
+      (graded
+        ? '<div class="fb ok"><span class="verdict">助手批语</span><span class="exp">' + esc(rec.feedback || "（已批改，未填写文字批语）") + "</span></div>"
+        : '<div class="fb warn"><span class="verdict">⏳ 待批改</span><span class="exp">助手大约每 15 分钟处理一次新答卷。批改完成后刷新本页即可看到批语，“待批改”标记会自动更新。</span></div>') +
+      '<div class="row" style="margin-top:12px"><button type="button" class="btn" id="btnRefresh">刷新批改结果</button></div>' +
+      "</div>";
   }
 
   function wirePanel(lesson) {
@@ -507,12 +544,24 @@ details.knowledge[open]>summary::before{transform:rotate(90deg)}
       saveState();
       render();
     });
+
+    var btnRefresh = document.getElementById("btnRefresh");
+    if (btnRefresh) {
+      btnRefresh.addEventListener("click", function () {
+        btnRefresh.textContent = "同步中…";
+        btnRefresh.disabled = true;
+        syncRecords(function (ok) {
+          render();
+          toast(ok ? "已同步批改结果" : "暂未同步到结果，请稍后再试");
+        });
+      });
+    }
   }
 
   function render() { renderNav(); renderPanel(); }
 
   /* ===== 提交到 Supabase ===== */
-  function buildPayload(lesson, raw, res) {
+  function buildPayload(lesson, raw, res, rec) {
     var answers = {};
     lesson.questions.forEach(function (q) {
       var r = res.items[q.id] || {};
@@ -540,6 +589,7 @@ details.knowledge[open]>summary::before{transform:rotate(90deg)}
     });
     var learner = (state.learner || "").trim();
     return {
+      read_token: rec ? rec.token : null,
       lesson_id: lesson.id,
       lesson_title: lesson.title,
       learner: learner || null,
@@ -561,6 +611,9 @@ details.knowledge[open]>summary::before{transform:rotate(90deg)}
   }
 
   function upload(lesson, raw, res) {
+    if (!state.records) state.records = {};
+    state.records[lesson.id] = { token: hex(24), at: null, status: "new", feedback: null, feedback_at: null, syncedAt: null };
+    var rec = state.records[lesson.id];
     state.submitted[lesson.id] = { status: "sending", at: null, message: "" };
     saveState();
     render();
@@ -574,21 +627,87 @@ details.knowledge[open]>summary::before{transform:rotate(90deg)}
         "Content-Type": "application/json",
         "Prefer": "return=minimal"
       },
-      body: JSON.stringify(buildPayload(lesson, raw, res))
+      body: JSON.stringify(buildPayload(lesson, raw, res, rec))
     }).then(function (resp) {
       if (!resp.ok) {
         return resp.text().then(function (t) {
           throw new Error("HTTP " + resp.status + (t ? " " + t.slice(0, 160) : ""));
         });
       }
-      state.submitted[lesson.id] = { status: "ok", at: new Date().toISOString(), message: "" };
+      rec.at = new Date().toISOString();
+      rec.status = "new";
+      state.submitted[lesson.id] = { status: "ok", at: rec.at, message: "" };
       saveState();
       render();
+      toast("答卷已提交，可在“我的批改结果”里看到批改进度");
     }).catch(function (err) {
       state.submitted[lesson.id] = { status: "error", at: null, message: String(err && err.message || err) };
       saveState();
       render();
     });
+  }
+
+  /* ===== 取回自己的批改结果（仅凭本条答卷自己的令牌） ===== */
+  function rpcRead(token) {
+    var url = CONFIG.supabaseUrl.replace(/\/+$/, "") + "/rest/v1/rpc/" + CONFIG.readRpc;
+    return fetch(url, {
+      method: "POST",
+      headers: {
+        "apikey": CONFIG.supabaseAnonKey,
+        "Authorization": "Bearer " + CONFIG.supabaseAnonKey,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ p_token: token })
+    }).then(function (resp) {
+      if (!resp.ok) throw new Error("HTTP " + resp.status);
+      return resp.json();
+    }).then(function (data) {
+      if (Array.isArray(data)) return data.length ? data[0] : null;
+      return (data && data.id) ? data : null;
+    });
+  }
+
+  function syncRecords(onDone) {
+    var targets = LESSONS.filter(function (l) {
+      return state.records && state.records[l.id] && state.records[l.id].token;
+    });
+    if (!targets.length) { if (onDone) onDone(false); return; }
+    var pending = targets.length, ok = false;
+    targets.forEach(function (l) {
+      var rec = state.records[l.id];
+      rpcRead(rec.token).then(function (row) {
+        if (row) {
+          ok = true;
+          rec.found = true;
+          rec.status = row.status || rec.status;
+          rec.feedback = (row.feedback == null) ? rec.feedback : row.feedback;
+          rec.feedback_at = row.feedback_at || rec.feedback_at;
+          if (row.auto_score != null) rec.auto_score = row.auto_score;
+          if (row.auto_total != null) rec.auto_total = row.auto_total;
+        } else {
+          rec.found = false;
+        }
+      }).catch(function () { /* 网络问题时保留上次结果 */ }).then(function () {
+        rec.syncedAt = new Date().toISOString();
+        pending -= 1;
+        if (pending === 0) { saveState(); if (onDone) onDone(ok); }
+      });
+    });
+  }
+
+  var toastTimer = null;
+  function toast(msg) {
+    var el = document.getElementById("toastBox");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "toastBox";
+      el.className = "toast";
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.style.display = "block";
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.style.display = "none"; }, 2600);
   }
 
   /* ===== 初始化 ===== */
@@ -608,6 +727,9 @@ details.knowledge[open]>summary::before{transform:rotate(90deg)}
   });
 
   renderPanel();
+
+  // 打开页面时自动取回自己最近一次提交的批改结果（仅凭本机令牌）
+  syncRecords(function () { render(); });
 })();
 </script>
 </body>
