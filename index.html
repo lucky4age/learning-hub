@@ -431,7 +431,7 @@ details.knowledge[open]>summary::before{transform:rotate(90deg)}
       scoreHtml = '<div class="scorebar"><span class="score-num ' + (pct >= 60 ? "ok" : "bad") + '">' +
         res.score + " / " + res.total + "</span>" +
         '<span class="score-sub">客观题得分（' + pct + "%）" +
-        (res.needsReview ? '　<span class="pill warn">含简答题，待助手批改</span>' : "") +
+        (res.needsReview ? (recGraded(recordFor(lesson)) ? '　<span class="pill">含简答题，已批改</span>' : '　<span class="pill warn">含简答题，待助手批改</span>') : "") +
         "</span></div>";
     }
 
